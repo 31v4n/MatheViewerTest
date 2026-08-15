@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mathematical Video Player</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #0b0e14;
+      --card-bg: rgba(18, 24, 38, 0.75);
+      --accent: #00f2ff;
+      --accent-dim: rgba(0, 242, 255, 0.15);
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --border: rgba(0, 242, 255, 0.2);
+      --font-mono: "Fira Code", "JetBrains Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-image: 
+        linear-gradient(rgba(0, 242, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 255, 0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .player-container {
+      width: 90%;
+      max-width: 800px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 4px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 15px var(--accent-dim);
+      position: relative;
+    }
+
+    .player-container::before {
+      content: "f(t) ∈ ℝ";
+      position: absolute;
+      top: -10px;
+      left: 15px;
+      background: var(--bg-color);
+      padding: 0 8px;
+      font-size: 0.75rem;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 100px 100px;
+    }
+
+    .controls {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .timeline-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timeline {
+      flex-grow: 1;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 0;
+      position: relative;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .progress {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      position: relative;
+    }
+
+    .progress::after {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: -3px;
+      width: 2px;
+      height: 12px;
+      background: #fff;
+      box-shadow: 0 0 6px #fff;
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-dim);
+    }
+
+    .math-stat {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      display: flex;
+      gap: 16px;
+    }
+
+    .math-stat span {
+      color: var(--accent);
+    }
+
+    .volume-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 70px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 10px;
+      height: 10px;
+      background: var(--accent);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="player-container">
+  <div class="video-wrapper" id="videoWrapper">
+    <div class="grid-overlay"></div>
+    <video id="video" src="SoMe.mp4"></video>
+  </div>
+
+  <div class="controls">
+    <div class="timeline-container">
+      <span style="color: var(--accent)">∫₀ᵀ</span>
+      <div class="timeline" id="timeline">
+        <div class="progress" id="progress"></div>
+      </div>
+      <span style="color: var(--accent)">dt</span>
+    </div>
+
+    <div class="controls-row">
+      <div class="btn-group">
+        <button id="playBtn">▶ [PLAY]</button>
+        <div class="volume-container">
+          <span style="font-size: 0.75rem;">vol</span>
+          <input type="range" id="volume" min="0" max="1" step="0.05" value="1">
+        </div>
+      </div>
+
+      <div class="math-stat">
+        <div>t = <span id="currentTime">0.00</span>s</div>
+        <div>T = <span id="duration">0.00</span>s</div>
+        <div>λ = <span id="progressPct">0.0</span>%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const video = document.getElementById('video');
+  const videoWrapper = document.getElementById('videoWrapper');
+  const playBtn = document.getElementById('playBtn');
+  const timeline = document.getElementById('timeline');
+  const progress = document.getElementById('progress');
+  const currentTimeEl = document.getElementById('currentTime');
+  const durationEl = document.getElementById('duration');
+  const progressPctEl = document.getElementById('progressPct');
+  const volumeSlider = document.getElementById('volume');
+
+  function togglePlay() {
+    if (video.paused) {
+      video.play();
+      playBtn.textContent = "❚❚ [PAUSE]";
+    } else {
+      video.pause();
+      playBtn.textContent = "▶ [PLAY]";
+    }
+  }
+
+  function updateProgress() {
+    const current = video.currentTime;
+    const total = video.duration || 0;
+    const percentage = total > 0 ? (current / total) * 100 : 0;
+
+    progress.style.width = `${percentage}%`;
+    currentTimeEl.textContent = current.toFixed(2);
+    durationEl.textContent = total.toFixed(2);
+    progressPctEl.textContent = percentage.toFixed(1);
+  }
+
+  function setProgress(e) {
+    const rect = timeline.getBoundingClientRect();
+    const pos = (e.clientX - rect.left) / rect.width;
+    video.currentTime = pos * video.duration;
+  }
+
+  playBtn.addEventListener('click', togglePlay);
+  videoWrapper.addEventListener('click', togglePlay);
+
+  video.addEventListener('timeupdate', updateProgress);
+  video.addEventListener('loadedmetadata', updateProgress);
+
+  timeline.addEventListener('click', setProgress);
+
+  volumeSlider.addEventListener('input', (e) => {
+    video.volume = e.target.value;
+  });
+</script>
+
+</body>
+</html>
