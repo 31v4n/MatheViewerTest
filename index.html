@@ -58,7 +58,7 @@
       top: -10px;
       left: 15px;
       background: var(--bg-color);
-      padding: 0 8px;
+      padding: 3px 8px;
       font-size: 0.75rem;
       color: var(--accent);
       border: 1px solid var(--border);
@@ -251,10 +251,10 @@
   function togglePlay() {
     if (video.paused) {
       video.play();
-      playBtn.textContent = "❚❚ [PAUSE]";
+      playBtn.textContent = "PLAYING";
     } else {
       video.pause();
-      playBtn.textContent = "▶ [PLAY]";
+      playBtn.textContent = "PAUSED";
     }
   }
 
